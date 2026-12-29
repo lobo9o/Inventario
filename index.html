@@ -9,64 +9,102 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="app">
 <header>
-  <h1>Inventario</h1>
-  <span id="conn" class="conn off" title="Connessione">offline</span>
+  <h1>Inventario <small id="lblModo"></small></h1>
+  <span id="conn" class="conn" title="Stato connessione: tocca per i dettagli">…</span>
   <button id="btnImpostazioni" class="icona" aria-label="Impostazioni">⚙</button>
 </header>
 
-<main>
+<!-- ===== TELEFONO: scansiona, quantità, invia ===== -->
+<main id="vistaTelefono" class="telefono">
   <section class="form">
-    <label for="txtBarcode">Articolo (barcode)</label>
-    <div class="riga-campo">
-      <input id="txtBarcode" class="evidenzia" autocomplete="off" autocapitalize="characters" enterkeyhint="next">
-      <button class="scan grande" data-target="articolo" aria-label="Scansiona articolo">📷 Scansiona</button>
-    </div>
-    <div id="lblLetto" class="letto">Ultimo codice letto: -</div>
+    <button class="scan" id="btnScansiona">📷 Scansiona codice</button>
+
+    <label for="txtCodice">Codice</label>
+    <input id="txtCodice" class="codice" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">
+    <div id="lblLetto" class="letto"></div>
 
     <label for="txtQta">Quantità</label>
-    <input id="txtQta" inputmode="decimal" autocomplete="off" enterkeyhint="next">
-
-    <label for="txtUbicazione">Ubicazione</label>
-    <div class="riga-campo">
-      <input id="txtUbicazione" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
-      <button class="scan" data-target="ubicazione" aria-label="Scansiona ubicazione">📷</button>
+    <input id="txtQta" class="qta" inputmode="none" autocomplete="off" readonly>
+    <div class="tastierino" id="tastierino">
+      <button>7</button><button>8</button><button>9</button>
+      <button>4</button><button>5</button><button>6</button>
+      <button>1</button><button>2</button><button>3</button>
+      <button>,</button><button>0</button><button data-k="canc" aria-label="Cancella">⌫</button>
     </div>
-    <label class="check"><input type="checkbox" id="chkBloccaUbic"> Stessa ubicazione per tutto il bancale</label>
 
-    <button id="btnAggiungi" class="primario">Aggiungi riga</button>
-    <div id="lblStato" class="stato">Pronto.</div>
+    <button id="btnInvia" class="primario invia">Invia</button>
+    <div id="lblStato" class="stato"></div>
   </section>
 
   <section class="lista">
     <div class="lista-testa">
-      <strong id="lblTotali">Righe: 0 · Pezzi: 0</strong>
+      <strong id="lblTotaliTel">Righe: 0</strong>
       <label class="check piccolo"><input type="checkbox" id="chkSoloMie"> solo le mie</label>
     </div>
-    <input id="txtFiltro" class="filtro" placeholder="Cerca articolo o ubicazione…" autocomplete="off">
     <ol id="elenco"></ol>
-  </section>
-
-  <section class="azioni">
-    <button id="btnEsporta" class="verde">Esporta Excel</button>
-    <button id="btnSvuota" class="pericolo">Svuota tutto</button>
   </section>
 </main>
 
-<!-- Fotocamera -->
+<!-- ===== PC: lista in tempo reale, correzione codice/ubicazione, stampa etichette ===== -->
+<main id="vistaPc" class="pc" hidden>
+  <div class="barra">
+    <input id="txtFiltro" class="filtro" placeholder="Cerca codice, ubicazione, operatore…" autocomplete="off">
+    <label class="check"><input type="checkbox" id="chkDaStampare"> solo da stampare</label>
+    <span class="sep"></span>
+    <input id="txtUbicSel" class="ubic-sel" placeholder="Ubicazione" autocomplete="off">
+    <button id="btnUbicSel">Applica alle selezionate</button>
+    <button id="btnStampaSel" class="primario">🖨 Stampa selezionate</button>
+    <span class="sep"></span>
+    <button id="btnEsporta" class="verde">Esporta Excel</button>
+    <button id="btnSvuota" class="pericolo">Svuota tutto</button>
+  </div>
+  <div class="riepilogo"><strong id="lblTotaliPc">Righe: 0</strong> <span id="lblStatoPc" class="stato"></span></div>
+  <div class="tabella-box">
+    <table id="tabella">
+      <thead><tr>
+        <th><input type="checkbox" id="chkTutte" aria-label="Seleziona tutte"></th>
+        <th>#</th><th>Ora · operatore</th><th>Codice</th><th class="num">Q.tà</th><th>Ubicazione</th><th>Etichette</th><th></th>
+      </tr></thead>
+      <tbody id="righePc"></tbody>
+    </table>
+  </div>
+</main>
+</div>
+
+<!-- Etichette 100x60 da stampare (visibili solo in stampa) -->
+<div id="stampa"></div>
+
+<!-- Fotocamera: riconosce da sola barcode o codice scritto -->
 <div id="scanner" class="scanner" hidden>
-  <div id="lettore"></div>
-  <div class="scanner-info" id="scannerInfo">Inquadra il barcode</div>
+  <div class="vista">
+    <video id="camVideo" playsinline muted autoplay></video>
+    <div id="mirino" class="mirino"></div>
+  </div>
+  <div class="scanner-info" id="camInfo">Inquadra il codice dentro il riquadro giallo</div>
   <button id="btnChiudiScanner" class="chiudi">Chiudi</button>
 </div>
 
-<!-- Modifica riga -->
+<dialog id="dlgOcr">
+  <form method="dialog">
+    <h2>Codice letto</h2>
+    <img id="ocrAnteprima" class="anteprima" alt="">
+    <label>Controlla e correggi se serve <input id="txtOcr" class="codice" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+    <div id="ocrAlternative" class="chips"></div>
+    <p class="meta" id="ocrMeta"></p>
+    <div class="bottoni">
+      <button value="riprova">Riprova</button>
+      <button value="usa" class="primario">Usa questo</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlgRiga">
   <form method="dialog">
     <h2>Modifica riga</h2>
-    <label>Articolo <input name="articolo" autocapitalize="characters"></label>
+    <label>Codice <input name="articolo" autocapitalize="characters" spellcheck="false"></label>
     <label>Quantità <input name="quantita" inputmode="decimal"></label>
-    <label>Ubicazione <input name="ubicazione" autocapitalize="characters"></label>
     <p class="meta" id="dlgMeta"></p>
     <div class="bottoni">
       <button value="elimina" class="pericolo">Elimina</button>
@@ -76,21 +114,32 @@
   </form>
 </dialog>
 
-<!-- Impostazioni -->
 <dialog id="dlgImpostazioni">
   <form method="dialog">
     <h2>Impostazioni</h2>
+    <label>Questo dispositivo è
+      <select id="selPostazione">
+        <option value="telefono">Telefono (scansione)</option>
+        <option value="pc">PC (correzione e stampa etichette)</option>
+      </select>
+    </label>
     <label>Il tuo nome (operatore) <input id="txtOperatore" autocomplete="name"></label>
-    <label class="check"><input type="checkbox" id="chkColore"> Aggiungi _ prima del colore (ultime 2 lettere)<br><small>es. UC1202BI → UC1202_BI</small></label>
-    <label class="check"><input type="checkbox" id="chkSpazi"> Sostituisci gli spazi con _</label>
+    <label class="check"><input type="checkbox" id="chkColore"> Barcode: punto prima delle ultime 2 lettere<br><small>UC1202BI → UC1202.BI</small></label>
+    <label>Codici letti dal testo: punto dopo quanti caratteri
+      <input id="numCifreTesto" type="number" min="1" max="20" inputmode="numeric">
+      <small>es. 6: UC1202BXS → UC1202.BXS</small>
+    </label>
     <label class="check"><input type="checkbox" id="chkQtaBarcode"> Barcode solo numerico corto (max 4 cifre) = quantità</label>
-    <label class="check"><input type="checkbox" id="chkRiapri"> Riapri la fotocamera dopo ogni riga aggiunta</label>
+    <label class="check"><input type="checkbox" id="chkRiapri"> Riapri la fotocamera dopo ogni invio</label>
+    <label>Risoluzione stampante etichette
+      <select id="selDpi"><option value="203">203 dpi (GoDEX standard)</option><option value="300">300 dpi</option></select>
+    </label>
     <div class="bottoni"><button value="ok" class="primario">OK</button></div>
   </form>
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
