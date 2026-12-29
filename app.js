@@ -3,7 +3,7 @@
   "use strict";
 
   const $ = id => document.getElementById(id);
-  const txtBarcode = $("txtBarcode"), txtQta = $("txtQta"), txtUbicazione = $("txtUbicazione"), txtDeposito = $("txtDeposito");
+  const txtBarcode = $("txtBarcode"), txtQta = $("txtQta"), txtUbicazione = $("txtUbicazione");
   const lblLetto = $("lblLetto"), lblStato = $("lblStato"), lblTotali = $("lblTotali"), elenco = $("elenco"), conn = $("conn");
 
   // ---------- Impostazioni (per telefono) ----------
@@ -32,11 +32,9 @@
     disegna();
   });
 
-  // Ultima ubicazione/deposito usati restano dopo un ricaricamento della pagina.
+  // L'ultima ubicazione usata resta dopo un ricaricamento della pagina.
   txtUbicazione.value = leggiLocale("ubicazione", "");
-  txtDeposito.value = leggiLocale("deposito", "");
   txtUbicazione.addEventListener("change", () => scriviLocale("ubicazione", txtUbicazione.value.trim()));
-  txtDeposito.addEventListener("change", () => scriviLocale("deposito", txtDeposito.value.trim()));
 
   // ---------- Regole sul codice (come il programma per PC) ----------
 
@@ -107,14 +105,12 @@
     if (imp.bloccaUbic && txtUbicazione.value.trim()) aggiungiRiga();
     else { txtUbicazione.focus(); txtUbicazione.select(); }
   });
-  txtUbicazione.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); txtBarcode.focus(); } });
-  txtDeposito.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); aggiungiRiga(); } });
+  txtUbicazione.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); aggiungiRiga(); } });
   $("btnAggiungi").onclick = aggiungiRiga;
 
   function aggiungiRiga() {
     const articolo = normalizzaCodice(txtBarcode.value);
     const ubicazione = txtUbicazione.value.trim().toUpperCase();
-    const deposito = txtDeposito.value.trim().toUpperCase();
     const q = provaQuantita(txtQta.value);
 
     if (!ubicazione) { errore("Inserisci prima l'ubicazione."); txtUbicazione.focus(); return; }
@@ -123,10 +119,9 @@
 
     const riga = {
       id: crypto.randomUUID(), created_at: new Date().toISOString(),
-      articolo, quantita: q, ubicazione, deposito, operatore: imp.operatore
+      articolo, quantita: q, ubicazione, operatore: imp.operatore
     };
     scriviLocale("ubicazione", ubicazione);
-    scriviLocale("deposito", deposito);
     accoda(riga);
 
     stato("Aggiunto: " + articolo + " × " + formatQta(q) + " in " + ubicazione);
@@ -249,7 +244,7 @@
       li.children[1].textContent = r.articolo;
       li.children[2].textContent = "× " + formatQta(r.quantita);
       const ora = new Date(r.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-      li.children[3].textContent = "📍 " + r.ubicazione + (r.deposito ? " · dep. " + r.deposito : "") + " · " + (r.operatore || "?") + " " + ora;
+      li.children[3].textContent = "📍 " + r.ubicazione + " · " + (r.operatore || "?") + " " + ora;
       li.onclick = () => apriModifica(r);
       frag.appendChild(li);
     }
@@ -265,7 +260,7 @@
   function apriModifica(r) {
     inModifica = r;
     f.articolo.value = r.articolo; f.quantita.value = formatQta(r.quantita);
-    f.ubicazione.value = r.ubicazione; f.deposito.value = r.deposito || "";
+    f.ubicazione.value = r.ubicazione;
     $("dlgMeta").textContent = "Inserita da " + (r.operatore || "?") + " il " + new Date(r.created_at).toLocaleString("it-IT");
     dlgRiga.showModal();
   }
@@ -282,7 +277,7 @@
       const q = provaQuantita(f.quantita.value);
       const nuovi = {
         articolo: f.articolo.value.trim().toUpperCase(), quantita: q,
-        ubicazione: f.ubicazione.value.trim().toUpperCase(), deposito: f.deposito.value.trim().toUpperCase()
+        ubicazione: f.ubicazione.value.trim().toUpperCase()
       };
       if (!nuovi.articolo || !nuovi.ubicazione || !(q > 0)) return errore("Dati non validi: articolo, ubicazione e quantità sono obbligatori.");
       if (r._attesa) {
