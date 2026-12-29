@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e8c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Inventario Magazzino</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Inventario</h1>
+  <span id="conn" class="conn off" title="Connessione">offline</span>
+  <button id="btnImpostazioni" class="icona" aria-label="Impostazioni">⚙</button>
+</header>
+
+<main>
+  <section class="form">
+    <label for="txtUbicazione">Ubicazione</label>
+    <div class="riga-campo">
+      <input id="txtUbicazione" autocomplete="off" autocapitalize="characters" enterkeyhint="next">
+      <button class="scan" data-target="ubicazione" aria-label="Scansiona ubicazione">📷</button>
+    </div>
+    <label class="check"><input type="checkbox" id="chkBloccaUbic"> Stessa ubicazione per tutto il bancale</label>
+
+    <label for="txtBarcode">Articolo (barcode)</label>
+    <div class="riga-campo">
+      <input id="txtBarcode" class="evidenzia" autocomplete="off" autocapitalize="characters" enterkeyhint="next">
+      <button class="scan grande" data-target="articolo" aria-label="Scansiona articolo">📷 Scansiona</button>
+    </div>
+    <div id="lblLetto" class="letto">Ultimo codice letto: -</div>
+
+    <div class="due">
+      <div>
+        <label for="txtQta">Quantità</label>
+        <input id="txtQta" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+      </div>
+      <div>
+        <label for="txtDeposito">Deposito (facolt.)</label>
+        <input id="txtDeposito" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
+      </div>
+    </div>
+
+    <button id="btnAggiungi" class="primario">Aggiungi riga</button>
+    <div id="lblStato" class="stato">Pronto.</div>
+  </section>
+
+  <section class="lista">
+    <div class="lista-testa">
+      <strong id="lblTotali">Righe: 0 · Pezzi: 0</strong>
+      <label class="check piccolo"><input type="checkbox" id="chkSoloMie"> solo le mie</label>
+    </div>
+    <input id="txtFiltro" class="filtro" placeholder="Cerca articolo o ubicazione…" autocomplete="off">
+    <ol id="elenco"></ol>
+  </section>
+
+  <section class="azioni">
+    <button id="btnEsporta" class="verde">Esporta Excel</button>
+    <button id="btnSvuota" class="pericolo">Svuota tutto</button>
+  </section>
+</main>
+
+<!-- Fotocamera -->
+<div id="scanner" class="scanner" hidden>
+  <div id="lettore"></div>
+  <div class="scanner-info" id="scannerInfo">Inquadra il barcode</div>
+  <button id="btnChiudiScanner" class="chiudi">Chiudi</button>
+</div>
+
+<!-- Modifica riga -->
+<dialog id="dlgRiga">
+  <form method="dialog">
+    <h2>Modifica riga</h2>
+    <label>Articolo <input name="articolo" autocapitalize="characters"></label>
+    <label>Quantità <input name="quantita" inputmode="decimal"></label>
+    <label>Ubicazione <input name="ubicazione" autocapitalize="characters"></label>
+    <label>Deposito <input name="deposito" autocapitalize="characters"></label>
+    <p class="meta" id="dlgMeta"></p>
+    <div class="bottoni">
+      <button value="elimina" class="pericolo">Elimina</button>
+      <button value="annulla">Annulla</button>
+      <button value="salva" class="primario">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Impostazioni -->
+<dialog id="dlgImpostazioni">
+  <form method="dialog">
+    <h2>Impostazioni</h2>
+    <label>Il tuo nome (operatore) <input id="txtOperatore" autocomplete="name"></label>
+    <label class="check"><input type="checkbox" id="chkColore"> Aggiungi _ prima del colore (ultime 2 lettere)<br><small>es. UC1202BI → UC1202_BI</small></label>
+    <label class="check"><input type="checkbox" id="chkSpazi"> Sostituisci gli spazi con _</label>
+    <label class="check"><input type="checkbox" id="chkQtaBarcode"> Barcode solo numerico corto (max 4 cifre) = quantità</label>
+    <label class="check"><input type="checkbox" id="chkRiapri"> Riapri la fotocamera dopo ogni riga aggiunta</label>
+    <div class="bottoni"><button value="ok" class="primario">OK</button></div>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
