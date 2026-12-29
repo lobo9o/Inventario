@@ -163,7 +163,7 @@
       scriviLocale("coda", inAttesa);
       segnaConnessione(true);
     } catch (e) {
-      segnaConnessione(false);
+      segnaConnessione(false, e);
       console.warn("Invio rimandato:", e);
     } finally {
       invioInCorso = false;
@@ -173,10 +173,31 @@
   setInterval(inviaCoda, 10000);
   window.addEventListener("online", () => { inviaCoda(); ricarica(); });
 
-  function segnaConnessione(ok) {
-    conn.textContent = ok ? "online" : (configurato ? "offline" : "non configurato");
-    conn.className = "conn " + (ok ? "on" : "off");
+  // Due cose distinte: il database risponde (le righe si salvano) e il canale in tempo reale (si vedono subito quelle degli altri).
+  let dbOk = null, liveOk = false, ultimoErrore = "";
+  function segnaConnessione(ok, err) {
+    dbOk = ok;
+    if (err) ultimoErrore = "Database: " + (err.message || err);
+    aggiornaIndicatore();
   }
+  function segnaLive(ok, err) {
+    liveOk = ok;
+    if (err) ultimoErrore = "Tempo reale: " + (err.message || err);
+    aggiornaIndicatore();
+  }
+  function aggiornaIndicatore() {
+    if (!configurato) { conn.textContent = "non configurato"; conn.className = "conn off"; return; }
+    if (dbOk === false) { conn.textContent = "offline"; conn.className = "conn off"; return; }
+    if (dbOk && liveOk) { conn.textContent = "online"; conn.className = "conn on"; return; }
+    conn.textContent = dbOk ? "online (no live)" : "connessione…";
+    conn.className = "conn " + (dbOk ? "meta" : "");
+  }
+  conn.onclick = () => alert(
+    "Database: " + (dbOk ? "OK" : dbOk === false ? "NON raggiungibile" : "in verifica") +
+    "\nTempo reale: " + (liveOk ? "OK" : "non attivo (la lista si aggiorna ogni 20 secondi)") +
+    "\nRighe in attesa su questo telefono: " + inAttesa.length +
+    (ultimoErrore ? "\n\nUltimo errore:\n" + ultimoErrore : "") +
+    "\n\nServer: " + (cfg.SUPABASE_URL || "-"));
 
   async function ricarica() {
     if (!db) return;
@@ -193,7 +214,7 @@
       for (const r of tutte) righe.set(r.id, r);
       segnaConnessione(true);
     } catch (e) {
-      segnaConnessione(false);
+      segnaConnessione(false, e);
       errore("Impossibile leggere la lista condivisa: " + (e.message || e));
     }
     disegna();
@@ -206,10 +227,12 @@
         else { righe.set(p.new.id, p.new); if (p.eventType === "INSERT" && p.new.operatore !== imp.operatore) nuovaId = p.new.id; }
         disegna();
       })
-      .subscribe(s => {
-        if (s === "SUBSCRIBED") { segnaConnessione(true); ricarica(); }
-        else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") segnaConnessione(false);
+      .subscribe((s, err) => {
+        if (s === "SUBSCRIBED") { segnaLive(true); ricarica(); }
+        else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") segnaLive(false, err || s);
       });
+    // Se il tempo reale non funziona (es. rete aziendale che blocca i websocket) la lista si riallinea comunque.
+    setInterval(() => { if (!liveOk && !document.hidden) ricarica(); }, 20000);
   }
   // Il telefono sospende la pagina quando si blocca lo schermo: al ritorno si riallinea.
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { ricarica(); inviaCoda(); } });
@@ -395,6 +418,8 @@
     segnaConnessione(false);
     errore("Supabase non configurato: compila config.js. Le righe restano salvate solo su questo telefono.");
   } else {
+    aggiornaIndicatore();
+    ricarica();
     ascolta();
     inviaCoda();
   }

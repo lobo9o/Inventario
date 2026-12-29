@@ -18,6 +18,8 @@ header h1 { font-size: 19px; margin: 0; flex: 1; }
 .conn { font-size: 12px; padding: 3px 8px; border-radius: 99px; background: #ffffff33; }
 .conn.on { background: #2e9d5a; }
 .conn.off { background: #c0392b; }
+.conn.meta { background: #d68910; }
+.conn { cursor: pointer; }
 .icona { background: none; border: 0; color: #fff; font-size: 22px; padding: 4px; }
 
 main { max-width: 640px; margin: 0 auto; padding: 12px 16px 32px; }
