@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1f4e8c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Inventario Magazzino</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div id="app">
@@ -134,6 +134,13 @@
     <label>Risoluzione stampante etichette
       <select id="selDpi"><option value="203">203 dpi (GoDEX standard)</option><option value="300">300 dpi</option></select>
     </label>
+    <label>Orientamento stampa etichette
+      <select id="selRotazione">
+        <option value="0">Normale (100×60)</option>
+        <option value="90">Ruotata 90° (se esce in verticale)</option>
+        <option value="270">Ruotata 270° (se con 90° esce capovolta)</option>
+      </select>
+    </label>
     <div class="bottoni"><button value="ok" class="primario">OK</button></div>
   </form>
 </dialog>
@@ -141,7 +148,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

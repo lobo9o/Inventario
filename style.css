@@ -129,6 +129,12 @@ dialog .meta { font-size: 13px; color: var(--tenue); }
     font-family: Arial, Helvetica, sans-serif; font-weight: 700; page-break-after: always; break-after: page;
     display: flex; flex-direction: column; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .etichetta:last-child { page-break-after: auto; break-after: auto; }
+  /* Orientamento ruotato: pagina 60x100 verticale, etichetta girata di 90° o 270° */
+  .foglio { position: relative; width: 60mm; height: 100mm; overflow: hidden; page-break-after: always; break-after: page; }
+  .foglio:last-child { page-break-after: auto; break-after: auto; }
+  .foglio .etichetta { position: absolute; top: 0; left: 0; transform-origin: 0 0; page-break-after: auto; break-after: auto; }
+  .foglio.r90 .etichetta { transform: translateX(60mm) rotate(90deg); }
+  .foglio.r270 .etichetta { transform: translateY(100mm) rotate(-90deg); }
   .et-testa { display: flex; justify-content: space-between; font-size: 10pt; }
   .et-codice { text-align: center; white-space: nowrap; margin-top: 1.5mm; line-height: 1.15; }
   .et-barre { display: block; margin: 1mm auto 0; height: 23mm; }

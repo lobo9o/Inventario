@@ -12,7 +12,7 @@
   const sembraPc = window.matchMedia("(pointer: fine)").matches && window.innerWidth >= 900;
   const PREDEFINITE = {
     postazione: sembraPc ? "pc" : "telefono", operatore: "", colore: true, cifreTesto: 6,
-    qtaBarcode: true, riapri: true, soloMie: true, daStampare: false, dpi: 203
+    qtaBarcode: true, riapri: true, soloMie: true, daStampare: false, dpi: 203, rotazione: 0
   };
   let imp = Object.assign({}, PREDEFINITE, leggiLocale("impostazioni", {}));
   if (/[#&?]pc\b/.test(location.href)) imp.postazione = "pc";
@@ -35,6 +35,7 @@
     $("txtOperatore").value = imp.operatore;
     $("numCifreTesto").value = imp.cifreTesto;
     $("selDpi").value = String(imp.dpi);
+    $("selRotazione").value = String(imp.rotazione);
     $("dlgImpostazioni").showModal();
   };
   $("dlgImpostazioni").addEventListener("close", () => {
@@ -42,6 +43,7 @@
     imp.operatore = $("txtOperatore").value.trim();
     imp.cifreTesto = Math.max(1, Math.min(20, parseInt($("numCifreTesto").value, 10) || 6));
     imp.dpi = parseInt($("selDpi").value, 10) || 203;
+    imp.rotazione = parseInt($("selRotazione").value, 10) || 0;
     salvaImpostazioni();
     applicaPostazione();
   });
@@ -433,6 +435,8 @@
 
   // ---------- Stampa etichette 100x60 (stesso layout dell'app desktop), una per pezzo ----------
 
+  const stilePagina = document.head.appendChild(document.createElement("style"));
+
   function stampaEtichette(lista) {
     const senzaUbic = lista.filter(r => !r.ubicazione).length;
     if (senzaUbic && !confirm(senzaUbic + " righe senza ubicazione. Stampare lo stesso?")) return;
@@ -453,10 +457,17 @@
         et.children[0].children[1].textContent = data;
         et.children[1].textContent = r.articolo;
         et.children[1].style.fontSize = pt + "pt";
-        frag.appendChild(et);
+        if (imp.rotazione) {
+          // Pagina 60x100 in verticale con l'etichetta girata dentro: per i driver che ruotano le pagine orizzontali.
+          const foglio = document.createElement("div");
+          foglio.className = "foglio r" + imp.rotazione;
+          foglio.appendChild(et);
+          frag.appendChild(foglio);
+        } else frag.appendChild(et);
       }
     }
     contenitore.replaceChildren(frag);
+    stilePagina.textContent = "@page { size: " + (imp.rotazione ? "60mm 100mm" : "100mm 60mm") + "; margin: 0; }";
     window.print();          // Chrome: scegliere la GoDEX, margini "Nessuno", scala 100% (vengono ricordati)
     contenitore.replaceChildren();
     for (const r of lista) aggiornaRiga(r.id, { stampate: etichetteDovute(r) });
